@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weekly D-Day</title>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--tx:#1d1d1b;--sub:#8a8a85;--line:#e6e6e1;--ac:#3b6cf6;--or:#f08a24;--rd:#e5484d;--gr:#2fa56b;--nu:#e9e9e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1d1d1d;--tx:#f2f2ee;--sub:#8f8f8a;--line:#2c2c2a;--nu:#2c2c2a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1d1d1d;--tx:#f2f2ee;--sub:#8f8f8a;--line:#2c2c2a;--nu:#2c2c2a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;max-width:520px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--sub);font-size:13px}
+.bar{height:8px;background:var(--nu);border-radius:8px;margin:10px 0 18px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gr);width:0;transition:width .3s}
+.t{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.t.d .n{text-decoration:line-through;color:var(--sub)}
+.n{flex:1;min-width:0}.n b{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n span{font-size:12px;color:var(--sub)}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--sub);background:none;flex:none;cursor:pointer;color:#fff;font-size:15px;line-height:1;padding:0}
+.ck.on{background:var(--gr);border-color:var(--gr)}
+.b{font-size:12px;font-weight:700;padding:4px 9px;border-radius:20px;background:var(--nu);color:var(--tx);white-space:nowrap}
+.b.or{background:var(--or);color:#fff}.b.rd{background:var(--rd);color:#fff}.b.gr{background:var(--gr);color:#fff}
+.x{background:none;border:0;color:var(--sub);font-size:18px;cursor:pointer;padding:0 2px}
+h2{font-size:14px;margin:26px 0 8px;color:var(--sub);font-weight:600}
+.w{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.w .h{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:8px}
+.w .r{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.w .r .ck{width:20px;height:20px;font-size:12px}
+.w .r.d span.t2{text-decoration:line-through;color:var(--sub)}
+.w .r span.t2{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fab{position:fixed;right:max(16px,calc(50% - 244px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;background:var(--ac);color:#fff;border:0;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--tx);width:min(92vw,400px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:16px}
+.days{display:flex;gap:6px;margin:12px 0}
+.days label{flex:1}.days input{display:none}
+.days span{display:block;text-align:center;padding:9px 0;border-radius:10px;background:var(--nu);font-size:14px;cursor:pointer}
+.days input:checked+span{background:var(--ac);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;margin:10px 0;font-size:14px}
+.btns{display:flex;gap:8px;margin-top:14px}
+.btns button{flex:1;padding:12px;border-radius:12px;border:0;font-size:15px;cursor:pointer;background:var(--nu);color:var(--tx)}
+.btns .p{background:var(--ac);color:#fff}
+.empty{text-align:center;color:var(--sub);padding:40px 0;font-size:14px}
+</style>
+</head>
+<body>
+<h1>Weekly D-Day</h1>
+<div class="sub" id="wk"></div>
+<div class="bar"><i id="pb"></i></div>
+<div id="list"></div>
+<h2>위젯 미리보기 (탭해서 완료 체크)</h2>
+<div class="w" id="wg"></div>
+<button class="fab" id="add" aria-label="추가">+</button>
+
+<dialog id="dlg">
+  <input type="text" id="ti" placeholder="할 일 (예: 주간 보고서)" maxlength="40">
+  <div class="days" id="days"></div>
+  <div class="row"><span>매주 반복</span><input type="checkbox" id="rp" checked></div>
+  <div class="btns"><button id="cn">취소</button><button class="p" id="ok">추가</button></div>
+</dialog>
+
+<script>
+const D=['월','화','수','목','금','토','일'];
+let S={tasks:[],done:{}};
+try{const r=localStorage.getItem('wdd');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('wdd',JSON.stringify(S))}catch(e){}};
+const now=()=>new Date();
+const dow=d=>(d.getDay()+6)%7;
+function wkKey(d){const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-dow(d));return m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate()}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function visible(){const k=wkKey(now());return S.tasks.filter(t=>t.repeat||t.week===k)}
+const isDone=t=>!!S.done[wkKey(now())+':'+t.id];
+function badge(t){
+  if(isDone(t))return['완료','gr'];
+  const n=t.day-dow(now());
+  if(n>0)return['D-'+n,n<=2?'or':''];
+  if(n===0)return['D-Day','rd'];
+  return['D+'+(-n),'rd'];
+}
+function sorted(){
+  return visible().sort((a,b)=>(isDone(a)-isDone(b))||(a.day-b.day));
+}
+function toggle(id){
+  const k=wkKey(now())+':'+id;
+  if(S.done[k])delete S.done[k];else S.done[k]=1;
+  save();render();
+}
+function del(id){S.tasks=S.tasks.filter(t=>t.id!==id);save();render()}
+function render(){
+  const v=sorted(),dn=v.filter(isDone).length;
+  const d=now();
+  document.getElementById('wk').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+D[dow(d)]+') · '+dn+' / '+v.length+' 완료';
+  document.getElementById('pb').style.width=(v.length?dn/v.length*100:0)+'%';
+  document.getElementById('list').innerHTML=v.length?v.map(t=>{
+    const[b,c]=badge(t);
+    return `<div class="t ${isDone(t)?'d':''}"><button class="ck ${isDone(t)?'on':''}" onclick="toggle('${t.id}')">${isDone(t)?'✓':''}</button><div class="n"><b>${esc(t.title)}</b><span>${D[t.day]}요일 마감${t.repeat?' · 매주 반복':''}</span></div><span class="b ${c}">${b}</span><button class="x" onclick="del('${t.id}')" aria-label="삭제">×</button></div>`}).join(''):'<div class="empty">+ 버튼으로 이번 주 할 일을 추가해 보세요</div>';
+  const open=v.filter(t=>!isDone(t))[0];
+  document.getElementById('wg').innerHTML=`<div class="h"><span>이번 주</span><span>${dn}/${v.length}${open?' · '+badge(open)[0]:''}</span></div>`+
+    (v.length?v.slice(0,6).map(t=>`<div class="r ${isDone(t)?'d':''}"><button class="ck ${isDone(t)?'on':''}" onclick="toggle('${t.id}')">${isDone(t)?'✓':''}</button><span class="t2">${esc(t.title)}</span><span class="b ${badge(t)[1]}">${badge(t)[0]}</span></div>`).join(''):'<div class="sub">할 일 없음</div>');
+}
+const dlg=document.getElementById('dlg');
+document.getElementById('days').innerHTML=D.map((x,i)=>`<label><input type="radio" name="dy" value="${i}" ${i===dow(now())?'checked':''}><span>${x}</span></label>`).join('');
+document.getElementById('add').onclick=()=>{document.getElementById('ti').value='';dlg.showModal()};
+document.getElementById('cn').onclick=()=>dlg.close();
+document.getElementById('ok').onclick=()=>{
+  const title=document.getElementById('ti').value.trim();if(!title)return;
+  const day=+document.querySelector('input[name=dy]:checked').value;
+  S.tasks.push({id:Date.now().toString(36),title,day,repeat:document.getElementById('rp').checked,week:wkKey(now())});
+  save();dlg.close();render();
+};
+document.addEventListener('visibilitychange',render);
+setInterval(render,60000);
+render();
+</script>
+</body>
+</html>
